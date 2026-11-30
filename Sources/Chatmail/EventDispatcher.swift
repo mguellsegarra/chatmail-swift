@@ -5,6 +5,8 @@ public struct CoreEvent: Decodable, Sendable {
         case msgsChanged, incomingMsg, incomingMsgBunch, msgsNoticed, msgDelivered, msgRead, msgFailed
         case reactionsChanged, chatModified, chatlistChanged, chatlistItemChanged
         case accountsChanged, accountsItemChanged, connectivityChanged
+        /// Core's own log lines; the text is in `message` and can hold addresses, names or message text.
+        case info, warning, error
         /// Refresh the inventory and visible views for every account (contextId is zero).
         case overflow
         case unknown(String)
@@ -15,9 +17,11 @@ public struct CoreEvent: Decodable, Sendable {
     public let chatId: Int?
     public let msgId: Int?
     public let skipped: UInt64?
+    /// Log text of `.info`, `.warning` and `.error`.
+    public let message: String?
 
     private enum Envelope: CodingKey { case event, contextId }
-    private enum Payload: CodingKey { case kind, chatId, msgId, n }
+    private enum Payload: CodingKey { case kind, chatId, msgId, n, msg }
 
     public init(from decoder: Decoder) throws {
         let envelope = try decoder.container(keyedBy: Envelope.self)
@@ -40,6 +44,9 @@ public struct CoreEvent: Decodable, Sendable {
         case "AccountsItemChanged": kind = .accountsItemChanged
         case "ConnectivityChanged": kind = .connectivityChanged
         case "EventChannelOverflow": kind = .overflow
+        case "Info": kind = .info
+        case "Warning": kind = .warning
+        case "Error": kind = .error
         default: kind = .unknown(name)
         }
         switch kind {
@@ -57,6 +64,7 @@ public struct CoreEvent: Decodable, Sendable {
             msgId = nil
         }
         skipped = kind == .overflow ? try payload.decode(UInt64.self, forKey: .n) : nil
+        message = [.info, .warning, .error].contains(kind) ? try payload.decodeIfPresent(String.self, forKey: .msg) : nil
     }
 }
 

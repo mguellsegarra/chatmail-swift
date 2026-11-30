@@ -122,13 +122,16 @@ private enum TestFailure: Error { case timeout }
       {"contextId":1,"event":{"kind":"MsgsChanged","chatId":"bad"}},
       {"contextId":2,"event":{"kind":"FutureEvent","n":"future"}},
       {"contextId":0,"event":{"kind":"EventChannelOverflow","n":32}},
-      {"contextId":1,"event":{"kind":"AccountsChanged"}}
+      {"contextId":1,"event":{"kind":"AccountsChanged"}},
+      {"contextId":1,"event":{"kind":"Warning","msg":"IMAP failed"}}
     ]
     """#
     let decoder = JSONDecoder()
     let batch = try decoder.decode(EventBatch.self, from: Data(json.utf8))
-    #expect(batch.events.map(\.kind) == [.msgsChanged, .unknown("FutureEvent"), .overflow, .accountsChanged])
-    #expect(batch.events.map(\.contextId) == [2, 2, 0, 1])
+    #expect(batch.events.map(\.kind) == [.msgsChanged, .unknown("FutureEvent"), .overflow, .accountsChanged, .warning])
+    #expect(batch.events.map(\.contextId) == [2, 2, 0, 1, 1])
+    #expect(batch.events[4].message == "IMAP failed")
+    #expect(batch.events[0].message == nil)
     #expect(batch.events[2].skipped == 32)
     #expect(!batch.isClosed)
     #expect(try decoder.decode(EventBatch.self, from: Data("[]".utf8)).isClosed)
