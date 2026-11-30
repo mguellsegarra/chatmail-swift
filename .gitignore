@@ -1,0 +1,6 @@
+.DS_Store
+.build/
+.swiftpm/
+Vendor/
+core-build/
+core-build-log.txt

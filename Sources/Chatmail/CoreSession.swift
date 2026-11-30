@@ -1,0 +1,40 @@
+import CDeltaChat
+import Foundation
+import Synchronization
+
+public struct CoreSession: Sendable {
+    public let client: RPCClient
+    public let events: EventDispatcher
+
+    // Core skips its inventory lock on iOS. Share the same writer and event reader
+    // for every caller opening this directory until the process exits.
+    private static let sessions = Mutex<[String: CoreSession]>([:])
+
+    /// Opens (or reuses) the accounts manager stored in `directory`.
+    public init(directory: URL) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let path = directory.standardizedFileURL.resolvingSymlinksInPath().path
+        self = try Self.sessions.withLock { sessions in
+            if let existing = sessions[path] { return existing }
+            guard let manager = dc_accounts_new(path, 1) else { throw CoreError.openAccounts }
+            guard let handle = dc_jsonrpc_init(manager) else {
+                dc_accounts_unref(manager)
+                throw CoreError.openRPC
+            }
+            let session = CoreSession(client: RPCClient(handle: ProcessHandle(pointer: handle)))
+            sessions[path] = session
+            return session
+        }
+    }
+
+    private init(client: RPCClient) {
+        self.client = client
+        self.events = EventDispatcher(client: client)
+    }
+}
+
+// The C API supports concurrent requests and one blocking reader. Both the
+// accounts manager and JSON-RPC handle stay alive for the lifetime of the process.
+struct ProcessHandle: @unchecked Sendable {
+    let pointer: OpaquePointer
+}
