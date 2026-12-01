@@ -5,6 +5,8 @@ public struct CoreEvent: Decodable, Sendable {
         case msgsChanged, incomingMsg, incomingMsgBunch, msgsNoticed, msgDelivered, msgRead, msgFailed
         case reactionsChanged, chatModified, chatlistChanged, chatlistItemChanged
         case accountsChanged, accountsItemChanged, connectivityChanged
+        /// Calls; `callInfo` holds the peer's SDP for `.incomingCall` and `.outgoingCallAccepted`.
+        case incomingCall, incomingCallAccepted, outgoingCallAccepted, callEnded
         /// Core's own log lines; the text is in `message` and can hold addresses, names or message text.
         case info, warning, error
         /// Refresh the inventory and visible views for every account (contextId is zero).
@@ -19,9 +21,20 @@ public struct CoreEvent: Decodable, Sendable {
     public let skipped: UInt64?
     /// Log text of `.info`, `.warning` and `.error`.
     public let message: String?
+    /// `place_call_info` of `.incomingCall`, `accept_call_info` of `.outgoingCallAccepted`.
+    public let callInfo: String?
+    /// `hasVideo` of `.incomingCall`.
+    public let hasVideo: Bool?
+    /// `fromThisDevice` of `.incomingCallAccepted`.
+    public let fromThisDevice: Bool?
 
     private enum Envelope: CodingKey { case event, contextId }
     private enum Payload: CodingKey { case kind, chatId, msgId, n, msg }
+    /// Core writes the call events' fields in snake_case, unlike the others.
+    private enum CallPayload: String, CodingKey {
+        case chatId = "chat_id", msgId = "msg_id", placeCallInfo = "place_call_info", acceptCallInfo = "accept_call_info"
+        case hasVideo = "has_video", fromThisDevice = "from_this_device"
+    }
 
     public init(from decoder: Decoder) throws {
         let envelope = try decoder.container(keyedBy: Envelope.self)
@@ -44,12 +57,20 @@ public struct CoreEvent: Decodable, Sendable {
         case "AccountsItemChanged": kind = .accountsItemChanged
         case "ConnectivityChanged": kind = .connectivityChanged
         case "EventChannelOverflow": kind = .overflow
+        case "IncomingCall": kind = .incomingCall
+        case "IncomingCallAccepted": kind = .incomingCallAccepted
+        case "OutgoingCallAccepted": kind = .outgoingCallAccepted
+        case "CallEnded": kind = .callEnded
         case "Info": kind = .info
         case "Warning": kind = .warning
         case "Error": kind = .error
         default: kind = .unknown(name)
         }
         switch kind {
+        case .incomingCall, .incomingCallAccepted, .outgoingCallAccepted, .callEnded:
+            let call = try envelope.nestedContainer(keyedBy: CallPayload.self, forKey: .event)
+            chatId = try call.decode(Int.self, forKey: .chatId)
+            msgId = try call.decode(Int.self, forKey: .msgId)
         case .msgsChanged, .incomingMsg, .msgDelivered, .msgFailed, .msgRead, .reactionsChanged:
             chatId = try payload.decode(Int.self, forKey: .chatId)
             msgId = try payload.decode(Int.self, forKey: .msgId)
@@ -65,6 +86,15 @@ public struct CoreEvent: Decodable, Sendable {
         }
         skipped = kind == .overflow ? try payload.decode(UInt64.self, forKey: .n) : nil
         message = [.info, .warning, .error].contains(kind) ? try payload.decodeIfPresent(String.self, forKey: .msg) : nil
+        let call = try envelope.nestedContainer(keyedBy: CallPayload.self, forKey: .event)
+        callInfo =
+            switch kind {
+            case .incomingCall: try call.decode(String.self, forKey: .placeCallInfo)
+            case .outgoingCallAccepted: try call.decode(String.self, forKey: .acceptCallInfo)
+            default: nil
+            }
+        hasVideo = kind == .incomingCall ? try call.decode(Bool.self, forKey: .hasVideo) : nil
+        fromThisDevice = kind == .incomingCallAccepted ? try call.decode(Bool.self, forKey: .fromThisDevice) : nil
     }
 }
 

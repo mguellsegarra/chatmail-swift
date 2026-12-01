@@ -138,6 +138,23 @@ private enum TestFailure: Error { case timeout }
     #expect(try !decoder.decode(EventBatch.self, from: Data("[null]".utf8)).isClosed)
 }
 
+@Test func callEventsCarryTheirPayload() throws {
+    let json = #"""
+    [
+      {"contextId":1,"event":{"kind":"IncomingCall","msg_id":7,"chat_id":3,"place_call_info":"v=0 offer","has_video":true}},
+      {"contextId":1,"event":{"kind":"IncomingCallAccepted","msg_id":7,"chat_id":3,"from_this_device":false}},
+      {"contextId":1,"event":{"kind":"OutgoingCallAccepted","msg_id":8,"chat_id":3,"accept_call_info":"v=0 answer"}},
+      {"contextId":1,"event":{"kind":"CallEnded","msg_id":8,"chat_id":3}}
+    ]
+    """#
+    let events = try JSONDecoder().decode(EventBatch.self, from: Data(json.utf8)).events
+    #expect(events.map(\.kind) == [.incomingCall, .incomingCallAccepted, .outgoingCallAccepted, .callEnded])
+    #expect(events.map(\.msgId) == [7, 7, 8, 8])
+    #expect(events.map(\.callInfo) == ["v=0 offer", nil, "v=0 answer", nil])
+    #expect(events[0].hasVideo == true)
+    #expect(events[1].fromThisDevice == false)
+}
+
 @Test func previewConversation() async throws {
     let client = MockRPCClient()
     let account = try #require(await client.getSelectedAccountId())
