@@ -9,8 +9,8 @@ let core: Target = localCore
     ? .binaryTarget(name: "CDeltaChat", path: "Vendor/CDeltaChat.xcframework")
     : .binaryTarget(
         name: "CDeltaChat",
-        url: "https://github.com/mguellsegarra/chatmail-swift/releases/download/v0.1.0/CDeltaChat.xcframework.zip",
-        checksum: "83b81640bb5f51a43c215981aa856ea96d210786d8915f12d2239a2c2480486d")
+        url: "https://github.com/mguellsegarra/chatmail-swift/releases/download/v0.1.3/CDeltaChat.xcframework.zip",
+        checksum: "10531ebc56e3da97cba2caf4cc786cce6f0638a40561527c19ef26a3fcf6006e")
 
 let package = Package(
     name: "chatmail-swift",
