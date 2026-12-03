@@ -3,7 +3,7 @@ import Foundation
 public struct CoreEvent: Decodable, Sendable {
     public enum Kind: Equatable, Sendable {
         case msgsChanged, incomingMsg, incomingMsgBunch, msgsNoticed, msgDelivered, msgRead, msgFailed
-        case reactionsChanged, chatModified, chatlistChanged, chatlistItemChanged
+        case reactionsChanged, locationChanged, chatModified, chatlistChanged, chatlistItemChanged
         case accountsChanged, accountsItemChanged, connectivityChanged
         /// Calls; `callInfo` holds the peer's SDP for `.incomingCall` and `.outgoingCallAccepted`.
         case incomingCall, incomingCallAccepted, outgoingCallAccepted, callEnded
@@ -50,6 +50,7 @@ public struct CoreEvent: Decodable, Sendable {
         case "MsgRead": kind = .msgRead
         case "MsgFailed": kind = .msgFailed
         case "ReactionsChanged": kind = .reactionsChanged
+        case "LocationChanged": kind = .locationChanged
         case "ChatModified": kind = .chatModified
         case "ChatlistChanged": kind = .chatlistChanged
         case "ChatlistItemChanged": kind = .chatlistItemChanged

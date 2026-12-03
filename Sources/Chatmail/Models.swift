@@ -87,6 +87,8 @@ public struct ChatMessage: Identifiable, Codable, Sendable, Equatable {
     /// "Done", "Available", "Failure", "Undecipherable", "InProgress".
     public let downloadState: String?
     public let error: String?
+    /// True when core bound a point of interest to the message (see `getLocations`).
+    public let hasLocation: Bool?
     public var isOutgoing: Bool { fromId == 1 } // DC_CONTACT_ID_SELF
 }
 
@@ -194,13 +196,33 @@ public struct MessageData: Encodable, Sendable {
     public var file: String?
     public var filename: String?
     public var quotedMessageId: Int?
+    /// `[latitude, longitude]`: binds a point of interest to the message.
+    public var location: [Double]?
 
     public init(text: String? = nil, viewtype: String? = nil, file: String? = nil, filename: String? = nil,
-                quotedMessageId: Int? = nil) {
+                quotedMessageId: Int? = nil, location: [Double]? = nil) {
+        self.location = location
         self.text = text
         self.viewtype = viewtype
         self.file = file
         self.filename = filename
         self.quotedMessageId = quotedMessageId
     }
+}
+
+
+/// A point reported by a contact: part of a streaming session, or `isIndependent` when bound to a single message.
+public struct Location: Codable, Sendable, Equatable, Identifiable {
+    public let locationId: Int
+    public let isIndependent: Bool
+    public let latitude: Double
+    public let longitude: Double
+    public let accuracy: Double
+    /// Seconds since 1970.
+    public let timestamp: Int64
+    public let contactId: Int
+    public let msgId: Int
+    public let chatId: Int
+    public let marker: String?
+    public var id: Int { locationId }
 }

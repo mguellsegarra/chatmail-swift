@@ -144,6 +144,33 @@ public extension CoreClient {
         try await request("misc_send_text_message", [accountId, chatId, text], as: Int.self)
     }
 
+    /// Returns whether streaming is on, so the caller knows if the point was kept.
+    func setLocation(latitude: Double, longitude: Double, accuracy: Double) async throws -> Bool {
+        try await request("set_location", [latitude, longitude, accuracy], as: Bool.self)
+    }
+
+    /// Timestamps are seconds; 0 for both returns everything.
+    func getLocations(accountId: Int, chatId: Int?, contactId: Int?, from: Int64 = 0, to: Int64 = 0) async throws -> [Location] {
+        try await request("get_locations", [accountId, chatId, contactId, from, to], as: [Location].self)
+    }
+
+    /// `seconds` 0 stops streaming in the chat.
+    func sendLocationsToChat(accountId: Int, chatId: Int, seconds: Int) async throws {
+        _ = try await request("send_locations_to_chat", [accountId, chatId, seconds], as: NullResult.self)
+    }
+
+    func isSendingLocations(accountId: Int) async throws -> Bool {
+        try await request("is_sending_locations", [accountId], as: Bool.self)
+    }
+
+    func isSendingLocationsToChat(accountId: Int, chatId: Int) async throws -> Bool {
+        try await request("is_sending_locations_to_chat", [accountId, chatId], as: Bool.self)
+    }
+
+    func stopSendingLocations() async throws {
+        _ = try await request("stop_sending_locations", [], as: NullResult.self)
+    }
+
     func sendMsg(accountId: Int, chatId: Int, data: MessageData) async throws -> Int {
         try await request("send_msg", [accountId, chatId, data], as: Int.self)
     }

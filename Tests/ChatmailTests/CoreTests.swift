@@ -204,3 +204,30 @@ private actor ScriptedEvents: CoreClient {
     #expect(second == first)
     #expect(await script.polls == 3)
 }
+
+@Test func liveLocationRoundTrip() async throws {
+    let session = try openTemporarySession()
+    let client = session.client
+    let account = try await client.addAccount()
+    let contact = try await client.request("create_contact", [account, "ana@example.invalid", "Ana"], as: Int.self)
+    let chat = try await client.request("create_chat_by_contact_id", [account, contact], as: Int.self)
+    #expect(try await !client.isSendingLocations(accountId: account))
+    #expect(try await !client.setLocation(latitude: 41.3874, longitude: 2.1686, accuracy: 5))
+
+    try await client.sendLocationsToChat(accountId: account, chatId: chat, seconds: 60)
+    #expect(try await client.isSendingLocationsToChat(accountId: account, chatId: chat))
+    #expect(try await client.setLocation(latitude: 41.3874, longitude: 2.1686, accuracy: 5))
+    let points = try await client.getLocations(accountId: account, chatId: chat, contactId: nil)
+    #expect(points.map(\.contactId) == [1])
+    #expect(points.first?.latitude == 41.3874 && points.first?.isIndependent == false)
+
+    try await client.stopSendingLocations()
+    #expect(try await !client.isSendingLocationsToChat(accountId: account, chatId: chat))
+}
+
+@Test func locationChangedEventDecodes() throws {
+    let json = #"[{"contextId":2,"event":{"kind":"LocationChanged","contactId":5}}]"#
+    let events = try JSONDecoder().decode(EventBatch.self, from: Data(json.utf8)).events
+    #expect(events.map(\.kind) == [.locationChanged])
+    #expect(events.first?.contextId == 2)
+}
