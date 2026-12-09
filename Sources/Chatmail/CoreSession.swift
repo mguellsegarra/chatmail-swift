@@ -5,6 +5,7 @@ import Synchronization
 public struct CoreSession: Sendable {
     public let client: RPCClient
     public let events: EventDispatcher
+    private let manager: ProcessHandle
 
     // Core skips its inventory lock on iOS. Share the same writer and event reader
     // for every caller opening this directory until the process exits.
@@ -21,15 +22,23 @@ public struct CoreSession: Sendable {
                 dc_accounts_unref(manager)
                 throw CoreError.openRPC
             }
-            let session = CoreSession(client: RPCClient(handle: ProcessHandle(pointer: handle)))
+            let session = CoreSession(
+                client: RPCClient(handle: ProcessHandle(pointer: handle)), manager: ProcessHandle(pointer: manager))
             sessions[path] = session
             return session
         }
     }
 
-    private init(client: RPCClient) {
+    private init(client: RPCClient, manager: ProcessHandle) {
         self.client = client
         self.events = EventDispatcher(client: client)
+        self.manager = manager
+    }
+
+    /// Hands the push token to every profile; JSON-RPC has no call for it.
+    /// The core encrypts it for the notification server and stores it on each relay that supports push.
+    public func setPushDeviceToken(_ token: String) {
+        dc_accounts_set_push_device_token(manager.pointer, token)
     }
 }
 
