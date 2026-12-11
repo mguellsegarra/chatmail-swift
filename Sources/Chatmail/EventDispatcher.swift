@@ -5,6 +5,8 @@ public struct CoreEvent: Decodable, Sendable {
         case msgsChanged, incomingMsg, incomingMsgBunch, msgsNoticed, msgDelivered, msgRead, msgFailed
         case reactionsChanged, locationChanged, chatModified, chatlistChanged, chatlistItemChanged
         case accountsChanged, accountsItemChanged, connectivityChanged
+        /// Backup export, import or transfer; `progress` runs from 1 to 1000, and 0 means it failed.
+        case imexProgress
         /// Calls; `callInfo` holds the peer's SDP for `.incomingCall` and `.outgoingCallAccepted`.
         case incomingCall, incomingCallAccepted, outgoingCallAccepted, callEnded
         /// Core's own log lines; the text is in `message` and can hold addresses, names or message text.
@@ -19,6 +21,8 @@ public struct CoreEvent: Decodable, Sendable {
     public let chatId: Int?
     public let msgId: Int?
     public let skipped: UInt64?
+    /// Permille of `.imexProgress`.
+    public let progress: Int?
     /// Log text of `.info`, `.warning` and `.error`.
     public let message: String?
     /// `place_call_info` of `.incomingCall`, `accept_call_info` of `.outgoingCallAccepted`.
@@ -29,7 +33,7 @@ public struct CoreEvent: Decodable, Sendable {
     public let fromThisDevice: Bool?
 
     private enum Envelope: CodingKey { case event, contextId }
-    private enum Payload: CodingKey { case kind, chatId, msgId, n, msg }
+    private enum Payload: CodingKey { case kind, chatId, msgId, n, msg, progress }
     /// Core writes the call events' fields in snake_case, unlike the others.
     private enum CallPayload: String, CodingKey {
         case chatId = "chat_id", msgId = "msg_id", placeCallInfo = "place_call_info", acceptCallInfo = "accept_call_info"
@@ -57,6 +61,7 @@ public struct CoreEvent: Decodable, Sendable {
         case "AccountsChanged": kind = .accountsChanged
         case "AccountsItemChanged": kind = .accountsItemChanged
         case "ConnectivityChanged": kind = .connectivityChanged
+        case "ImexProgress": kind = .imexProgress
         case "EventChannelOverflow": kind = .overflow
         case "IncomingCall": kind = .incomingCall
         case "IncomingCallAccepted": kind = .incomingCallAccepted
@@ -86,6 +91,7 @@ public struct CoreEvent: Decodable, Sendable {
             msgId = nil
         }
         skipped = kind == .overflow ? try payload.decode(UInt64.self, forKey: .n) : nil
+        progress = kind == .imexProgress ? try payload.decode(Int.self, forKey: .progress) : nil
         message = [.info, .warning, .error].contains(kind) ? try payload.decodeIfPresent(String.self, forKey: .msg) : nil
         let call = try envelope.nestedContainer(keyedBy: CallPayload.self, forKey: .event)
         callInfo =
