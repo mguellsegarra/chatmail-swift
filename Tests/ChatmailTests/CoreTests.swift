@@ -235,3 +235,24 @@ private actor ScriptedEvents: CoreClient {
     #expect(events.map(\.kind) == [.locationChanged])
     #expect(events.first?.contextId == 2)
 }
+
+@Test func incomingWebxdcNotifyEventDecodes() throws {
+    let json = """
+        [
+          {"contextId":3,"event":{"kind":"IncomingWebxdcNotify","chatId":10,"contactId":7,"msgId":42,"text":"Added bread","href":"#item-42"}},
+          {"contextId":3,"event":{"kind":"IncomingWebxdcNotify","chatId":10,"contactId":7,"msgId":43,"text":"Updated","href":null}}
+        ]
+        """
+    let events = try JSONDecoder().decode(EventBatch.self, from: Data(json.utf8)).events
+    #expect(events.count == 2)
+    #expect(events[0].kind == .incomingWebxdcNotify)
+    #expect(events[0].contextId == 3)
+    #expect(events[0].chatId == 10)
+    #expect(events[0].msgId == 42)
+    #expect(events[0].text == "Added bread")
+    #expect(events[0].href == "#item-42")
+    #expect(events[1].kind == .incomingWebxdcNotify)
+    #expect(events[1].msgId == 43)
+    #expect(events[1].text == "Updated")
+    #expect(events[1].href == nil)
+}
