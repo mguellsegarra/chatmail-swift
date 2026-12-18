@@ -3,6 +3,7 @@ import Foundation
 public struct CoreEvent: Decodable, Sendable {
     public enum Kind: Equatable, Sendable {
         case msgsChanged, incomingMsg, incomingMsgBunch, incomingWebxdcNotify, msgsNoticed, msgDelivered, msgRead, msgFailed
+        case webxdcRealtimeData, webxdcRealtimeAdvertisementReceived
         case reactionsChanged, locationChanged, chatModified, chatlistChanged, chatlistItemChanged
         case accountsChanged, accountsItemChanged, connectivityChanged
         /// Backup export, import or transfer; `progress` runs from 1 to 1000, and 0 means it failed.
@@ -29,6 +30,8 @@ public struct CoreEvent: Decodable, Sendable {
     public let text: String?
     /// Optional target link of `.incomingWebxdcNotify`.
     public let href: String?
+    /// Raw bytes of `.webxdcRealtimeData`.
+    public let realtimeData: Data?
     /// `place_call_info` of `.incomingCall`, `accept_call_info` of `.outgoingCallAccepted`.
     public let callInfo: String?
     /// `hasVideo` of `.incomingCall`.
@@ -37,7 +40,7 @@ public struct CoreEvent: Decodable, Sendable {
     public let fromThisDevice: Bool?
 
     private enum Envelope: CodingKey { case event, contextId }
-    private enum Payload: CodingKey { case kind, chatId, msgId, n, msg, progress, text, href }
+    private enum Payload: CodingKey { case kind, chatId, msgId, n, msg, progress, text, href, data }
     /// Core writes the call events' fields in snake_case, unlike the others.
     private enum CallPayload: String, CodingKey {
         case chatId = "chat_id", msgId = "msg_id", placeCallInfo = "place_call_info", acceptCallInfo = "accept_call_info"
@@ -54,6 +57,8 @@ public struct CoreEvent: Decodable, Sendable {
         case "IncomingMsg": kind = .incomingMsg
         case "IncomingMsgBunch": kind = .incomingMsgBunch
         case "IncomingWebxdcNotify": kind = .incomingWebxdcNotify
+        case "WebxdcRealtimeData": kind = .webxdcRealtimeData
+        case "WebxdcRealtimeAdvertisementReceived": kind = .webxdcRealtimeAdvertisementReceived
         case "MsgsNoticed": kind = .msgsNoticed
         case "MsgDelivered": kind = .msgDelivered
         case "MsgRead": kind = .msgRead
@@ -91,6 +96,9 @@ public struct CoreEvent: Decodable, Sendable {
         case .chatlistItemChanged:
             chatId = try payload.decodeIfPresent(Int.self, forKey: .chatId)
             msgId = nil
+        case .webxdcRealtimeData, .webxdcRealtimeAdvertisementReceived:
+            chatId = nil
+            msgId = try payload.decode(Int.self, forKey: .msgId)
         default:
             chatId = nil
             msgId = nil
@@ -100,6 +108,10 @@ public struct CoreEvent: Decodable, Sendable {
         message = [.info, .warning, .error].contains(kind) ? try payload.decodeIfPresent(String.self, forKey: .msg) : nil
         text = kind == .incomingWebxdcNotify ? try payload.decodeIfPresent(String.self, forKey: .text) : nil
         href = kind == .incomingWebxdcNotify ? try payload.decodeIfPresent(String.self, forKey: .href) : nil
+        realtimeData =
+            kind == .webxdcRealtimeData
+            ? Data(try payload.decode([UInt8].self, forKey: .data))
+            : nil
         let call = try envelope.nestedContainer(keyedBy: CallPayload.self, forKey: .event)
         callInfo =
             switch kind {

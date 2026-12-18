@@ -132,8 +132,8 @@ public extension CoreClient {
         try await request("get_connectivity", [accountId], as: Int.self)
     }
 
-    func createQRSVG(text: String) async throws -> String {
-        try await request("create_qr_svg", [text], as: String.self)
+    func createQRSVG(accountId: Int, text: String) async throws -> String {
+        try await request("create_qr_svg", [accountId, text], as: String.self)
     }
 
     func getChatSecurejoinQRCode(accountId: Int, chatId: Int? = nil) async throws -> String {

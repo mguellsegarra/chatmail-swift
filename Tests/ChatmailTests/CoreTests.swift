@@ -256,3 +256,21 @@ private actor ScriptedEvents: CoreClient {
     #expect(events[1].text == "Updated")
     #expect(events[1].href == nil)
 }
+
+@Test func webxdcRealtimeEventsDecode() throws {
+    let json = """
+        [
+          {"contextId":4,"event":{"kind":"WebxdcRealtimeData","msgId":99,"data":[72,105]}},
+          {"contextId":4,"event":{"kind":"WebxdcRealtimeAdvertisementReceived","msgId":99}}
+        ]
+        """
+    let events = try JSONDecoder().decode(EventBatch.self, from: Data(json.utf8)).events
+    #expect(events.count == 2)
+    #expect(events[0].kind == .webxdcRealtimeData)
+    #expect(events[0].contextId == 4)
+    #expect(events[0].msgId == 99)
+    #expect(events[0].realtimeData == Data("Hi".utf8))
+    #expect(events[1].kind == .webxdcRealtimeAdvertisementReceived)
+    #expect(events[1].msgId == 99)
+    #expect(events[1].realtimeData == nil)
+}

@@ -3,11 +3,11 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 work="$root/core-build"
-src="$work/core"
 vendor="$root/Vendor"
 bundle=CDeltaChat.xcframework
-pin=189c007b9a343eb4639892fc3defafbf9f367da3
-tag=v2.69.0
+pin=7411de1fd65c19b418146e62f065a460d1f792e1
+tag=v2.72.0
+src="$work/core-$tag"
 export PATH="$HOME/.cargo/bin:$PATH"
 export RUSTUP_TOOLCHAIN=1.91.1
 export IPHONEOS_DEPLOYMENT_TARGET=26.0
